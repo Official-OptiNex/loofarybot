@@ -34,7 +34,8 @@ L.getOrCreateConfig=async()=>({lockdownOverwrites:[{channelId:'c1',targetId:'g1'
 const lockMod=require(root+'src/bot/cogs/modules/lockdown');
 const lockCalls=[]; lockMod.lockdown=async(g,o)=>{lockCalls.push(['lock',o.channel?.id||null,o.reason,o.actor.tag]);return{locked:[1,2],failed:[]};};
 lockMod.unlockdown=async(g,o)=>{lockCalls.push(['unlock',o.channel?.id||null]);return{unlocked:[1]};};
-const UserLevel=require(root+'src/database/models/UserLevel'); UserLevel.updateOne=async()=>({}); 
+const UserLevel=require(root+'src/database/models/UserLevel'); UserLevel.updateOne=async()=>({});
+const XpProtection=require(root+'src/database/models/XpProtection'); XpProtection.exists=async()=>null; // nobody protected in these tests
 const LC=require(root+'src/bot/cogs/modules/levelColors'); LC.onLevelChange=async()=>{};
 const AuditEntry=require(root+'src/database/models/AuditEntry'); const audits=[]; AuditEntry.create=async(e)=>{audits.push(e);};
 const GuildConfig=require(root+'src/database/models/GuildConfig'); GuildConfig.findOne=()=>({lean:async()=>({dashboardAccess:{modRoleIds:['modrole'],modPages:['giveaways']}})});
