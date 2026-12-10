@@ -143,6 +143,13 @@ const data = new SlashCommandBuilder()
       .setDescription('Bot owner: make a one-time (1 use · 1h) invite to a server — or all of them')
       .addStringOption((opt) => opt.setName('server_id').setDescription('A specific server ID (leave empty for every server)'))
   )
+  .addSubcommand((sub) =>
+    sub
+      .setName('protectxp')
+      .setDescription('Bot owner: lock a member’s XP so admins can’t take or reset it')
+      .addUserOption((opt) => opt.setName('user').setDescription('The member to protect').setRequired(true))
+      .addBooleanOption((opt) => opt.setName('enabled').setDescription('On = protected · off = unprotected').setRequired(true))
+  )
   .addSubcommand((sub) => sub.setName('help').setDescription('Browse every LoofaryBot command by category'));
 
 // Subcommands that do a Discord API call plus a database round trip before replying — defer so
@@ -185,6 +192,23 @@ async function execute(interaction, client) {
   const sub = interaction.options.getSubcommand();
   if (sub === 'help') {
     return interaction.reply({ ...buildHelpMessage(client, interaction.guildId), ephemeral: true });
+  }
+  // Bot-owner-only: lock/unlock a member's XP so admins can't take or reset it (global).
+  if (sub === 'protectxp') {
+    if (interaction.user.id !== LOOFARY_USER_ID) {
+      return interaction.reply({ content: '❌ That’s a bot-owner command.', ephemeral: true });
+    }
+    const user = interaction.options.getUser('user');
+    const enabled = interaction.options.getBoolean('enabled');
+    const xpProtection = require('../cogs/modules/xpProtection');
+    await xpProtection.setXpProtection(user.id, enabled, interaction.user.id);
+    return interaction.reply({
+      content: enabled
+        ? `🔒 **${user.tag}**’s XP is now **protected** — admins can’t take or reset it anywhere. Only you can undo this.`
+        : `🔓 **${user.tag}**’s XP is no longer protected.`,
+      ephemeral: true,
+      allowedMentions: { parse: [] }
+    });
   }
   // Bot-owner-only: list / leave / make a one-time invite to the servers the bot is in (a global
   // capability, not per-server).

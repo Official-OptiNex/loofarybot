@@ -34,6 +34,8 @@ const music = require('../../bot/cogs/modules/music');
 const starboard = require('../../bot/cogs/modules/starboard');
 const calculator = require('../../bot/cogs/modules/calculator');
 const { adjustXp, getOrCreateConfig } = require('../../bot/cogs/modules/leveling');
+const xpProtection = require('../../bot/cogs/modules/xpProtection');
+const { LOOFARY_USER_ID } = require('../../config');
 const idleGame = require('../../bot/cogs/modules/idleGame');
 const { parseDuration } = require('../../bot/utils/duration');
 
@@ -781,6 +783,11 @@ router.post('/guilds/:guildId/levels/member-xp', ...guard('leveling'), async (re
   const member = await req.guild.members.fetch(String(b.userId || '')).catch(() => null);
   if (!member) return bad(res, 'Member not found in this server.');
   if (member.user.bot) return bad(res, "Bots don't earn XP.");
+
+  // Owner-locked XP can't be reset or taken from the dashboard either (only the bot owner may).
+  if ((b.action === 'reset' || b.action === 'take') && req.session.user.id !== LOOFARY_USER_ID && (await xpProtection.isXpProtected(member.id))) {
+    return bad(res, xpProtection.curse(member.displayName), 403);
+  }
 
   if (b.action === 'reset') {
     await UserLevel.updateOne({ guildId: req.guild.id, userId: member.id }, { $set: { xp: 0, level: 0 } });

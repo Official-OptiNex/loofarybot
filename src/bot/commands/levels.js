@@ -10,6 +10,8 @@ const {
 const UserLevel = require('../../database/models/UserLevel');
 const levelColors = require('../cogs/modules/levelColors');
 const { resolveColor } = require('../cogs/modules/giveaways');
+const { LOOFARY_USER_ID } = require('../../config');
+const xpProtection = require('../cogs/modules/xpProtection');
 
 const data = new SlashCommandBuilder()
   .setName('levels')
@@ -419,6 +421,10 @@ async function execute(interaction) {
     const target = interaction.options.getUser('user');
     const amount = interaction.options.getInteger('amount');
     if (target.bot) return interaction.reply({ content: "❌ Bots don't earn XP.", ephemeral: true });
+    // XP the owner has locked can't be TAKEN by anyone but the owner — a public curse instead. (Giving is fine.)
+    if (sub === 'takexp' && interaction.user.id !== LOOFARY_USER_ID && (await xpProtection.isXpProtected(target.id))) {
+      return interaction.reply({ content: xpProtection.curse(`${target}`, `${interaction.user}`), allowedMentions: { parse: [] } });
+    }
     const result = await adjustXp(interaction.guild, target.id, sub === 'givexp' ? amount : -amount);
     const levelChange =
       result.newLevel !== result.oldLevel ? ` (Level ${result.oldLevel} → **${result.newLevel}**)` : ` (Level ${result.newLevel})`;
@@ -434,6 +440,9 @@ async function execute(interaction) {
 
   if (sub === 'resetxp') {
     const target = interaction.options.getUser('user');
+    if (interaction.user.id !== LOOFARY_USER_ID && (await xpProtection.isXpProtected(target.id))) {
+      return interaction.reply({ content: xpProtection.curse(`${target}`, `${interaction.user}`), allowedMentions: { parse: [] } });
+    }
     await UserLevel.updateOne({ guildId: interaction.guildId, userId: target.id }, { $set: { xp: 0, level: 0 } });
     await levelColors.onLevelChange(interaction.guildId, target.id, 0).catch(() => null);
     return interaction.reply({ content: `✅ Reset ${target}'s XP and level to 0. (Earned role rewards were kept.)`, ephemeral: true });
