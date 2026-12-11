@@ -100,6 +100,13 @@ router.post('/:guildId/catgunner/disable', ...owner, auditTrail, async (req, res
   res.json({ ok: true, config: publicConfig(await loadConfig(req.guild.id)) });
 });
 
+// Live preview: fetch the real top-10 per board for one language (owner). Does real PlayFab calls.
+router.post('/:guildId/catgunner/preview', ...owner, async (req, res) => {
+  const result = await cg.fetchPreview(req.guild.id, String(req.body.lang || 'en'));
+  if (result.error) return res.status(400).json({ ok: false, error: result.error });
+  res.json({ ok: true, boards: result.boards });
+});
+
 router.post('/:guildId/catgunner/refresh', ...owner, async (req, res) => {
   const cfg = await cg.getConfig(req.guild.id);
   if (!cfg?.enabled) return res.status(400).json({ ok: false, error: 'Enable it first.' });

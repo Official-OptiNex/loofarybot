@@ -18,28 +18,50 @@
     return d;
   }
 
+  const realLines = {}; // lang -> { mode: { lines:[md], total, version } } once fetched
+
+  // Sample rows mirror the bot's formatRow (badge · **name** · **score** · 🏁 `stage`).
   const sample = (mode) => Array.from({ length: 10 }, (_, i) => {
     const score = 158000 - i * 1234;
-    const place = i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1);
-    const name = ['NyanBlaster', 'Mittens', 'そら', '김고양이', 'PounceKing', 'Whiskers', ' catto', '네코', 'みけ', 'Tuna'][i];
-    if (mode === 'stage') { const st = `${Math.floor(score / 10) + 1}-${(score % 10) + 1}`; return `${place} \`${st}\` — ${name} · ${score.toLocaleString()}`; }
-    return `${place} ${name} — ${score.toLocaleString()}`;
-  }).join('\n');
+    const badge = i < 3 ? ['🥇', '🥈', '🥉'][i] : '`#' + String(i + 1).padStart(2, '0') + '`';
+    const name = ['NyanBlaster', 'Mittens', 'そら', '김고양이', 'PounceKing', 'Whiskers', 'catto', '네코', 'みけ', 'Tuna'][i];
+    const stage = mode === 'stage' ? `  ·  🏁 \`${Math.floor(score / 10) + 1}-${(score % 10) + 1}\`` : '';
+    return `${badge}  **${name}**  ·  **${score.toLocaleString()}**${stage}`;
+  });
+
+  // Render one Discord-markdown line to safe HTML (escape, then **bold** and `code`).
+  const mdLine = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
 
   function previewEmbed(mode) {
     const b = state.boards[mode];
     const title = `${b.emoji || ''} ${b.title || mode} — ${state.langLabels[lang]}`.trim();
+    const real = realLines[lang] && realLines[lang][mode];
+    const lines = (real ? real.lines : sample(mode)).map(mdLine).join('<br>');
+    const total = real ? real.total : 100;
+    const version = real && real.version != null ? ` · v${real.version}` : '';
     return `<div class="cg-embed" style="border-left-color:${esc(b.color)}">
       <div class="t">${esc(title)}</div>
-      <div class="rows">${esc(sample(mode))}</div>
-      <div class="meta">🔄 Updating in 2 hours · Ranks 1-10 of 100</div>
+      <div class="rows">${lines}</div>
+      <div class="meta">🔄 Updating in 2 hours · Ranks 1-10 of ${total}${version}</div>
       <div class="pager"><span>«</span><span>‹</span><span class="cur">1-10</span><span>›</span><span>»</span></div>
     </div>`;
   }
 
   function renderPreview() {
-    $('cgPreview').innerHTML = DISPLAY.map(previewEmbed).join('') + `<p style="color:#949ba4; font-size:0.74rem; margin:0.3rem 0 0;">↑ Main Stage ends up at the bottom of #${esc(state.channels[lang].name)}</p>`;
+    const kind = realLines[lang] ? 'live data' : 'sample data';
+    $('cgPreview').innerHTML = DISPLAY.map(previewEmbed).join('') + `<p style="color:#949ba4; font-size:0.74rem; margin:0.3rem 0 0;">↑ Main Stage ends up at the bottom of #${esc(state.channels[lang].name)} · showing ${kind}</p>`;
   }
+
+  window.fetchPreview = async () => {
+    const btn = $('cgFetch'); btn.disabled = true; const was = btn.textContent; btn.textContent = '⏳ Fetching…';
+    try {
+      const d = await api('POST', '/preview', { lang });
+      realLines[lang] = d.boards;
+      $('cgPreviewNote').textContent = `Showing the real top 10 for ${state.langLabels[lang]}.`;
+      renderPreview();
+    } catch (e) { toast(`❌ ${e.message}`); }
+    finally { btn.disabled = false; btn.textContent = was; }
+  };
 
   function renderBoards() {
     $('cgBoards').innerHTML = DISPLAY.map((mode) => {
@@ -60,7 +82,13 @@
 
   function renderLangs() {
     $('cgLangs').innerHTML = LANGS.map((l) => `<button type="button" data-l="${l}" class="${l === lang ? 'on' : ''}">${esc(state.langLabels[l])}</button>`).join('');
-    $('cgLangs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.l; $('cgChannel').value = state.channels[lang].name; renderLangs(); renderPreview(); }));
+    $('cgLangs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      lang = b.dataset.l;
+      $('cgChannel').value = state.channels[lang].name;
+      $('cgPreviewNote').textContent = realLines[lang] ? `Showing the real top 10 for ${state.langLabels[lang]}.` : 'Showing sample data — press Fetch to pull the real top 10.';
+      renderLangs();
+      renderPreview();
+    }));
   }
 
   function renderStatus() {

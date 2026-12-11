@@ -8,7 +8,7 @@ const { LeaderboardClient } = require('./playfab');
 const secretBox = require('../../utils/secretBox');
 
 const LANGS = ['en', 'kr', 'jp'];
-const LANG_LABEL = { en: '🇬🇧 English', kr: '🇰🇷 Korean', jp: '🇯🇵 Japanese' };
+const LANG_LABEL = { en: 'English', kr: 'Korean', jp: 'Japanese' };
 // Posted oldest→newest so Main Stage lands at the BOTTOM of the channel (seen first).
 const POST_ORDER = ['raid', 'hunt', 'boss', 'stage'];
 // Refreshed in this order within each language, then the next language.
@@ -70,11 +70,11 @@ const hasCredentials = (cfg) => !!(cfg && cfg.email && secretBox.isSealed(cfg.pa
 /* ------------------------------------------------------------------ rendering */
 
 function formatRow(entry, mode) {
-  const place = entry.rank <= 3 ? MEDALS[entry.rank - 1] : `**#${entry.rank}**`;
-  const name = String(entry.name || '(unnamed)').replace(/[`*_~|>]/g, '').slice(0, 32) || '(unnamed)';
+  const badge = entry.rank <= 3 ? MEDALS[entry.rank - 1] : `\`#${String(entry.rank).padStart(2, '0')}\``;
+  const name = String(entry.name || '(unnamed)').replace(/[`*_~|>@]/g, '').trim().slice(0, 24) || '(unnamed)';
   const score = Number(entry.score || 0).toLocaleString('en-US');
-  if (mode === 'stage') return `${place} \`${entry.stage}\` — ${name} · ${score}`;
-  return `${place} ${name} — **${score}**`;
+  const stage = mode === 'stage' && entry.stage ? `  ·  🏁 \`${entry.stage}\`` : '';
+  return `${badge}  **${name}**  ·  **${score}**${stage}`;
 }
 
 /** Build the embed + pagination row for one board at a given page. snapshot = CatGunnerBoard doc. */
@@ -92,8 +92,8 @@ function renderBoard(cfg, lang, mode, snapshot, page = 0) {
     .setColor(look.color)
     .setTitle(`${look.emoji} ${look.title} — ${LANG_LABEL[lang]}`)
     .setDescription(body)
-    .addFields({ name: '​', value: `🔄 Updating <t:${nextAt}:R>${snapshot && snapshot.version != null ? ` · v${snapshot.version}` : ''}` })
-    .setFooter({ text: entries.length ? `Ranks ${start + 1}-${start + slice.length} of ${entries.length}` : 'Cat Gunner' });
+    .addFields({ name: '​', value: `🔄 Updating <t:${nextAt}:R>` })
+    .setFooter({ text: (entries.length ? `Ranks ${start + 1}-${start + slice.length} of ${entries.length}` : 'Cat Gunner') + (snapshot && snapshot.version != null ? ` · v${snapshot.version}` : '') });
 
   return { embeds: [embed], components: [pageRow(lang, mode, page, pages, entries.length)] };
 }
@@ -286,6 +286,24 @@ async function disable(guild, { deleteChannels = false } = {}) {
   return { ok: true };
 }
 
+/** Live top-10 preview for the dashboard: real rows (formatRow) per mode for one language, or { error }. */
+async function fetchPreview(guildId, lang, modes = Object.keys(BOARD_DEFAULTS)) {
+  if (!LANGS.includes(lang)) return { error: 'Unknown language.' };
+  const creds = credentials(await getConfig(guildId, { withPassword: true }));
+  if (!creds) return { error: 'Save your PlayFab login first.' };
+  const pf = new LeaderboardClient(creds);
+  const boards = {};
+  for (const mode of modes) {
+    try {
+      const { entries, version } = await pf.getTop100(mode, lang);
+      boards[mode] = { version, total: entries.length, lines: entries.slice(0, PAGE_SIZE).map((e) => formatRow(e, mode)) };
+    } catch (err) {
+      return { error: `PlayFab fetch failed (${err.code || err.message}). Re-check the login.` };
+    }
+  }
+  return { boards };
+}
+
 /** Save credentials (owner, via dashboard). Password is encrypted at rest. */
 async function saveCredentials(guildId, email, password) {
   const set = {};
@@ -301,5 +319,5 @@ module.exports = {
   getConfig, channelsOf, boardAppearance, credentials, hasCredentials,
   formatRow, renderBoard, pageRow, handleCatGunnerButton,
   fetchAndUpdate, ensureLayout, runCycle, scheduleGuild, stopGuild, rescheduleAll,
-  enable, disable, saveCredentials
+  enable, disable, saveCredentials, fetchPreview
 };
