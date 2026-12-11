@@ -10,15 +10,14 @@ const secretBox = require('../../utils/secretBox');
 const LANGS = ['en', 'kr', 'jp'];
 const LANG_LABEL = { en: 'English', kr: 'Korean', jp: 'Japanese' };
 // Posted oldest→newest so Main Stage lands at the BOTTOM of the channel (seen first).
-const POST_ORDER = ['raid', 'hunt', 'boss', 'stage'];
+const POST_ORDER = ['hunt', 'boss', 'stage'];
 // Refreshed in this order within each language, then the next language.
-const UPDATE_ORDER = ['stage', 'boss', 'hunt', 'raid'];
-const MODE_LABEL = { stage: 'Main Stage', boss: 'Boss', hunt: 'Monster Hunt', raid: 'Raid' };
+const UPDATE_ORDER = ['stage', 'boss', 'hunt'];
+const MODE_LABEL = { stage: 'Main Stage', boss: 'Boss', hunt: 'Monster Hunt' };
 const BOARD_DEFAULTS = {
   stage: { title: 'Main Stage', emoji: '🎯', color: '#F1C40F' },
   boss: { title: 'Boss', emoji: '👹', color: '#E74C3C' },
-  hunt: { title: 'Monster Hunt', emoji: '🐾', color: '#2ECC71' },
-  raid: { title: 'Raid', emoji: '⚔️', color: '#9B59B6' }
+  hunt: { title: 'Monster Hunt', emoji: '🐾', color: '#2ECC71' }
 };
 const PAGE_SIZE = 10;
 const CYCLE_MS = 2 * 60 * 60 * 1000;
@@ -189,6 +188,15 @@ async function ensureLayout(guild, cfg) {
       );
     }
   }
+  // Remove boards for modes no longer offered (e.g. the retired Raid board) and their messages.
+  const stale = await CatGunnerBoard.find({ guildId: guild.id, mode: { $nin: POST_ORDER } });
+  for (const s of stale) {
+    if (s.channelId && s.messageId) {
+      await guild.channels.fetch(s.channelId).then((c) => c?.messages.fetch(s.messageId)).then((m) => m?.delete().catch(() => null)).catch(() => null);
+    }
+  }
+  if (stale.length) await CatGunnerBoard.deleteMany({ guildId: guild.id, mode: { $nin: POST_ORDER } });
+
   cfg.channels = channels;
   await cfg.save();
   return { category };
