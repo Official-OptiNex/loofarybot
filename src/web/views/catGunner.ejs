@@ -53,7 +53,11 @@
       <div class="setting-row"><div class="setting-title">Category name</div><div class="setting-control"><input id="cgCategory" maxlength="100" style="flex:1;"></div></div>
       <div class="cg-langs" id="cgLangs" role="group" aria-label="Language" style="margin:0.6rem 0;"></div>
       <div class="setting-row"><div class="setting-title">Channel name</div><div class="setting-control"><span class="muted" style="align-self:center;">#</span><input id="cgChannel" maxlength="90" style="flex:1;"></div></div>
-      <div id="cgPreview" class="cg-canvas" style="margin-top:0.6rem;"></div>
+      <div style="display:flex; align-items:center; gap:0.5rem; margin:0.5rem 0 0.2rem;">
+        <button class="btn secondary small" type="button" id="cgFetch" onclick="fetchPreview()">🔎 Fetch live preview</button>
+        <span class="muted" id="cgPreviewNote" style="font-size:0.78rem;">Showing sample data — press Fetch to pull the real top 10.</span>
+      </div>
+      <div id="cgPreview" class="cg-canvas" style="margin-top:0.4rem;"></div>
       <p class="muted" style="font-size:0.78rem; margin:0.4rem 0 0;">Main Stage sits at the <strong>bottom</strong> of the channel (seen first). Boards update Main Stage → Boss → Monster Hunt → Raid, ~10s apart, then the next language.</p>
     </div>
 

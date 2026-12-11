@@ -52,9 +52,14 @@ const cg = require(root + 'src/bot/cogs/modules/catGunner');
   const cfg = { boards: {} };
   const p0 = cg.renderBoard(cfg, 'en', 'stage', snap, 0);
   const e0 = p0.embeds[0].toJSON();
-  assert.ok(/Main Stage — 🇬🇧 English/.test(e0.title), 'title shows mode + language');
+  assert.ok(/Main Stage — English/.test(e0.title) && !/🇬🇧|GB/.test(e0.title), 'title shows mode + plain language (no flag)');
   assert.ok(e0.description.split('\n').length === 10, 'ten rows per page');
   assert.ok(/🥇/.test(e0.description) && /`\d+-\d+`/.test(e0.description), 'medal + stage code shown');
+  // prettier rows: bold name + bold score, padded #code for ranks 4+, 🏁 stage code
+  assert.ok(/🥇\s+\*\*P1\*\*\s+·\s+\*\*/.test(e0.description), 'top-3 row: medal + bold name + bold score');
+  assert.ok(/`#04`/.test(cg.formatRow({ rank: 4, name: 'Cat', score: 1234 }, 'boss')), 'ranks 4+ show a padded #code');
+  assert.ok(/🏁 `10-1`/.test(cg.formatRow({ rank: 1, name: 'C', score: 90, stage: '10-1' }, 'stage')), 'stage shows a 🏁 code');
+  assert.equal(cg.LANG_LABEL.en, 'English', 'no flag emoji in the language label');
   assert.ok(/Updating <t:1900000000:R>/.test(JSON.stringify(e0.fields)), 'live countdown timestamp');
   assert.ok(/Ranks 1-10 of 100/.test(e0.footer.text), 'footer range');
   // first page disables « and ‹, enables › »
