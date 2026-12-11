@@ -13,7 +13,7 @@ const { DEFAULT_TRAP_EMBED } = require('../../bot/cogs/modules/honeypot');
 const commandReference = require('../../bot/commandReference');
 const NewMember = require('../../bot/cogs/modules/newMember');
 const calculator = require('../../bot/cogs/modules/calculator');
-const { XP_MIN, XP_MAX, XP_COOLDOWN_MS, LEVEL_XP_BASE } = require('../../config');
+const { XP_MIN, XP_MAX, XP_COOLDOWN_MS, LEVEL_XP_BASE, LOOFARY_USER_ID } = require('../../config');
 
 const router = express.Router();
 
@@ -189,6 +189,7 @@ router.get('/:guildId', requireAuth, requireGuildAccess, async (req, res) => {
     defaultTrapEmbed: DEFAULT_TRAP_EMBED,
     commandReference,
     calcFishTiers: calculator.KINDS.fish.tiers.map((t) => t.toUpperCase()),
+    isOwnerViewer: viewer.id === LOOFARY_USER_ID,
     stats
   });
 });

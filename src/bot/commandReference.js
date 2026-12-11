@@ -307,7 +307,8 @@ module.exports = [
       { usage: '/serverstats setup · stat · refresh · remove · status', perm: 'Manage Server', description: 'View-only channels pinned at the top of the server showing live counts (members, online, boosts, total server XP, roles, channels), refreshed every ~30 min.' },
       { usage: '/userinfo', perm: null, description: "A member's account age, join date and roles." },
       { usage: '/avatar', perm: null, description: "Someone's full-size avatar." },
-      { usage: '/pat [part] [user]', perm: null, description: 'Pat a body part for a random cringy/cute reaction — pick from the list (head, ears, paws, snoot, …), a hyper-specific one (“left foot pinky toe”), or type your own; optionally @someone. One pat per minute each. 🫳🐾' }
+      { usage: '/pat [part] [user]', perm: null, description: 'Pat a body part for a random cringy/cute reaction — pick from the list (head, ears, paws, snoot, …), a hyper-specific one (“left foot pinky toe”), or type your own; optionally @someone. One pat per minute each. 🫳🐾' },
+      { usage: '/catgunner enable · disable · status · refresh', perm: 'Bot owner', description: 'Cat Gunner leaderboards: an auto-built category with English / Korean / Japanese channels, each with live, paginated Raid / Monster Hunt / Boss / Main Stage boards that refresh every 2 hours. Set the PlayFab login and styling on the dashboard’s 🏆 Cat Gunner tab.' }
     ]
   }
 ];

@@ -135,7 +135,8 @@
       </div>
     <% }) %>
 
-    <% const TOOL_PAGES = [['embed', 'brush', 'Embed Builder'], ['guides', 'file', 'Guides'], ['faq', 'message', 'FAQ'], ['applications', 'userplus', 'Applications'], ['botchat', 'chat', 'Bot Chat']].filter(([p]) => can(p)); %>
+    <% const ownerViewer = typeof isOwnerViewer !== 'undefined' && isOwnerViewer; %>
+    <% const TOOL_PAGES = [['embed', 'brush', 'Embed Builder'], ['guides', 'file', 'Guides'], ['faq', 'message', 'FAQ'], ['applications', 'userplus', 'Applications'], ['botchat', 'chat', 'Bot Chat']].filter(([p]) => can(p)).concat(ownerViewer ? [['catgunner', 'trophy', 'Cat Gunner']] : []); %>
     <% if (TOOL_PAGES.length) { %>
       <div class="nav-section">
         <div class="nav-heading"><span class="ring-dot"></span>Tools</div>

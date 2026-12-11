@@ -1,5 +1,14 @@
 const { PermissionFlagsBits } = require('discord.js');
 const GuildConfig = require('../../database/models/GuildConfig');
+const { LOOFARY_USER_ID } = require('../../config');
+
+// Bot-owner-only gate for dashboard routes (e.g. the Cat Gunner tab). Runs after requireGuildAccess.
+const isOwnerViewer = (req) => req.session?.user?.id === LOOFARY_USER_ID;
+function requireOwner(req, res, next) {
+  if (isOwnerViewer(req)) return next();
+  const wantsJson = req.originalUrl.startsWith('/api/') || req.headers.accept?.includes('application/json');
+  return wantsJson ? res.status(403).json({ ok: false, error: 'This page is bot-owner only.' }) : res.status(403).render('error', { message: 'This page is bot-owner only.' });
+}
 
 const MANAGE_GUILD = 0x20;
 const ADMINISTRATOR = 0x8;
@@ -125,6 +134,8 @@ module.exports = {
   requireAuth,
   requireGuildAccess,
   requirePage,
+  requireOwner,
+  isOwnerViewer,
   resolveAccess,
   canUse,
   guidesOnly,

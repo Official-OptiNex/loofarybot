@@ -26,6 +26,7 @@ function routeButton(interaction) {
   if (id.startsWith('idle:')) return require('../cogs/modules/idleGame').handleIdleInteraction(interaction); // Bubble Factory idle game
   if (id.startsWith('xpd:')) return handleDropButton(interaction); // chat XP drops
   if (id.startsWith('gwd:')) return giveawayForm.handleDraftButton(interaction, interaction.client); // /loof create form
+  if (id.startsWith('cg:')) return require('../cogs/modules/catGunner').handleCatGunnerButton(interaction); // Cat Gunner leaderboard paging
   return handleButtonInteraction(interaction); // giveaways & drops
 }
 
