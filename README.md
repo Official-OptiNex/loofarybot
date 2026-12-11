@@ -137,7 +137,7 @@ No manual schema setup needed — Mongoose creates collections automatically on 
 | 🎫 Tickets | Panel button, private channels, claim, transcripts, DM on close |
 | 🛡️ Safety | Auto-mod, link safety, honeypot, cases + escalation, lockdown, purge, media-only, server logs |
 | 💬 Community | Polls, reminders, reaction roles, Lofi radio, creator (Twitch / YouTube) alerts, server-stat channels |
-| 🏆 Cat Gunner | Auto-built English / Korean / Japanese channels with live, paginated PlayFab leaderboards (Raid / Monster Hunt / Boss / Main Stage) that refresh every 2h — bot owner only |
+| 🏆 Cat Gunner | Auto-built English / Korean / Japanese channels with live, paginated PlayFab leaderboards (Monster Hunt / Boss / Main Stage) that refresh every 2h — bot owner only |
 | 🖥️ Dashboard | Every setting + Embed Builder, Bot Chat, backups, change history, moderator access |
 
 ### Giveaways (`/loof ...`)
@@ -777,9 +777,9 @@ categories or approvals — just a list you post.
 ### Cat Gunner leaderboards (`/catgunner`, dashboard **🏆 Cat Gunner** tab — bot owner only)
 Live PlayFab leaderboards for the game **Cat Gunner**, posted as auto-updating Discord embeds.
 - **Layout:** one category with three channels — **English / Korean / Japanese** — each holding a board per
-  mode. **Main Stage sits at the bottom** (seen first), above it Boss, Monster Hunt, Raid.
+  mode. **Main Stage sits at the bottom** (seen first), above it Boss and Monster Hunt.
 - **Updates:** every **2 hours**, each board refreshes ~**10s apart**, cycling per language (Main Stage →
-  Boss → Monster Hunt → Raid) then on to the next language. A live "🔄 Updating in …" countdown ticks down
+  Boss → Monster Hunt) then on to the next language. A live "🔄 Updating in …" countdown ticks down
   on its own (Discord relative timestamp).
 - **Pagination:** each board shows the top 10 with `« ‹ 1-10 › »` buttons through the top 100 (10 pages);
   clicking flips the shared message and it resets to the top 10 on each refresh.

@@ -77,14 +77,15 @@ const cg = require(root + 'src/bot/cogs/modules/catGunner');
   assert.ok(/Ranks 91-100/.test(cg.renderBoard(cfg, 'en', 'stage', snap, 99).embeds[0].toJSON().footer.text), 'clamps past the end');
   console.log('✓ render: 10/page, medals, live countdown, edge-disabled pager, clamping');
 
-  // ---- appearance defaults + overrides, and the refresh sequence
-  assert.deepEqual(cg.boardAppearance({ boards: {} }, 'raid'), { title: 'Raid', emoji: '⚔️', color: '#9B59B6' }, 'defaults');
-  assert.deepEqual(cg.boardAppearance({ boards: { raid: { title: 'RAID TIME', color: 'nope' } } }, 'raid'), { title: 'RAID TIME', emoji: '⚔️', color: '#9B59B6' }, 'override title, ignore bad color');
-  assert.equal(cg.SEQUENCE.length, 12, '3 langs × 4 modes');
+  // ---- appearance defaults + overrides, and the refresh sequence (Raid removed)
+  assert.deepEqual(cg.boardAppearance({ boards: {} }, 'hunt'), { title: 'Monster Hunt', emoji: '🐾', color: '#2ECC71' }, 'defaults');
+  assert.deepEqual(cg.boardAppearance({ boards: { hunt: { title: 'HUNT TIME', color: 'nope' } } }, 'hunt'), { title: 'HUNT TIME', emoji: '🐾', color: '#2ECC71' }, 'override title, ignore bad color');
+  assert.ok(!('raid' in cg.BOARD_DEFAULTS) && !('raid' in cg.MODE_LABEL), 'Raid is gone');
+  assert.equal(cg.SEQUENCE.length, 9, '3 langs × 3 modes');
   assert.deepEqual(cg.SEQUENCE[0], { lang: 'en', mode: 'stage' }, 'English Main Stage first');
-  assert.deepEqual(cg.SEQUENCE.slice(0, 4).map((s) => s.mode), ['stage', 'boss', 'hunt', 'raid'], 'per-language update order');
-  assert.deepEqual(cg.POST_ORDER, ['raid', 'hunt', 'boss', 'stage'], 'Main Stage posted last (bottom of channel)');
-  console.log('✓ appearance + sequence: defaults/overrides, update order, bottom-most Main Stage');
+  assert.deepEqual(cg.SEQUENCE.slice(0, 3).map((s) => s.mode), ['stage', 'boss', 'hunt'], 'per-language update order');
+  assert.deepEqual(cg.POST_ORDER, ['hunt', 'boss', 'stage'], 'Main Stage posted last (bottom of channel)');
+  console.log('✓ appearance + sequence: Raid removed, update order, bottom-most Main Stage');
 
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
