@@ -56,6 +56,7 @@ const musicCommand = require('../commands/music');
 const guideCommand = require('../commands/guide');
 const { commands: faqCommands } = require('../commands/faq');
 const patCommand = require('../commands/pat');
+const catgunnerCommand = require('../commands/catgunner');
 const calculateCommand = require('../commands/calculate');
 const autoreplyCommand = require('../commands/autoreply');
 
@@ -96,6 +97,7 @@ const ALL_COMMANDS = [
   guideCommand,
   ...faqCommands,
   patCommand,
+  catgunnerCommand,
   autoreplyCommand,
   calculateCommand
 ];
@@ -131,6 +133,9 @@ module.exports = function registerReadyEvent(client) {
     };
     sweep();
     setInterval(sweep, 10 * 1000);
+
+    // Resume the Cat Gunner leaderboard refresh timers for any server that had it enabled.
+    require('../cogs/modules/catGunner').rescheduleAll(client).catch(console.error);
 
     pruneDepartedMembers(client).catch(console.error);
 
