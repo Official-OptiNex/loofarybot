@@ -82,8 +82,11 @@ router.post('/:guildId/catgunner/config', ...owner, auditTrail, async (req, res)
   if (!Object.keys(set).length) return res.status(400).json({ ok: false, error: 'Nothing to save.' });
   const CatGunnerConfig = require('../../database/models/CatGunnerConfig');
   await CatGunnerConfig.updateOne({ guildId: req.guild.id }, { $set: set }, { upsert: true });
+  const fresh = await loadConfig(req.guild.id);
+  // If the channels already exist, rename them live to match (category + channel names).
+  if (set.categoryName || set.channels) await cg.syncNames(req.guild, fresh).catch(() => null);
   res.locals.audit = { section: 'Cat Gunner', action: 'Updated the layout / appearance', detail: '' };
-  res.json({ ok: true, config: publicConfig(await loadConfig(req.guild.id)) });
+  res.json({ ok: true, config: publicConfig(fresh) });
 });
 
 router.post('/:guildId/catgunner/enable', ...owner, auditTrail, async (req, res) => {

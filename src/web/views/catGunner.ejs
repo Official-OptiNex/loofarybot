@@ -68,13 +68,12 @@
 
     <div class="savebar" style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin-top:1rem;">
       <button class="btn secondary" type="button" id="cgRefresh" onclick="refreshNow()">🔄 Refresh now</button>
-      <button class="btn secondary" type="button" id="cgDelete" onclick="deleteChannels()" title="Delete the category and all its channels">🗑️ Delete channels</button>
       <div style="flex:1;"></div>
-      <button class="btn danger" type="button" onclick="toggleEnable(false)" id="cgDisableBtn">Disable</button>
+      <button class="btn danger" type="button" onclick="toggleEnable(false)" id="cgDisableBtn">🛑 Disable</button>
       <button class="btn" type="button" onclick="saveLayout()">💾 Save</button>
       <button class="btn" type="button" onclick="toggleEnable(true)" id="cgEnableBtn" style="background:var(--accent-green,#3ba55d);">▶ Enable</button>
     </div>
-    <p class="muted" style="font-size:0.76rem; margin:0.4rem 0 0;"><strong>Disable</strong> stops the updates but keeps the channels. <strong>Delete channels</strong> removes the whole category — use it to clean up if the boards didn't post.</p>
+    <p class="muted" style="font-size:0.76rem; margin:0.4rem 0 0;"><strong>Disable</strong> stops the updates and <strong>removes the category and channels</strong>. <strong>Enable</strong> rebuilds them.</p>
   </main>
   <div class="toast" id="toast"></div>
 

@@ -330,6 +330,23 @@ async function fetchPreview(guildId, lang, modes = Object.keys(BOARD_DEFAULTS)) 
   return { boards };
 }
 
+/** Rename the live category + channels to match the saved config (used after a dashboard Save). */
+async function syncNames(guild, cfg) {
+  if (!cfg) return;
+  const rename = async (id, name, max = 100) => {
+    if (!id || !name) return;
+    const ch = guild.channels.cache.get(id) || (await guild.channels.fetch(id).catch(() => null));
+    if (!ch || ch.name === name) return;
+    // Channel renames are heavily rate-limited (2 / 10 min per channel). Don't let that hang the request:
+    // start the rename, but wait at most a few seconds — if it's queued, it still applies in the background.
+    const p = ch.setName(String(name).slice(0, max)).catch(() => null);
+    await Promise.race([p, new Promise((r) => setTimeout(r, 4000))]);
+  };
+  await rename(cfg.categoryId, cfg.categoryName);
+  const channels = channelsOf(cfg);
+  for (const lang of LANGS) await rename(channels[lang].id, channels[lang].name);
+}
+
 /** Save credentials (owner, via dashboard). Password is encrypted at rest. */
 async function saveCredentials(guildId, email, password) {
   const set = {};
@@ -345,5 +362,5 @@ module.exports = {
   getConfig, channelsOf, boardAppearance, credentials, hasCredentials,
   formatRow, renderBoard, pageRow, handleCatGunnerButton, permissionOverwrites,
   fetchAndUpdate, ensureLayout, runCycle, scheduleGuild, stopGuild, rescheduleAll,
-  enable, disable, saveCredentials, fetchPreview
+  enable, disable, saveCredentials, fetchPreview, syncNames
 };
