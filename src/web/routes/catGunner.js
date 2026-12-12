@@ -63,7 +63,12 @@ router.post('/:guildId/catgunner/config', ...owner, auditTrail, async (req, res)
     const channels = cg.channelsOf(await loadConfig(req.guild.id) || {});
     for (const lang of cg.LANGS) {
       const name = b.channels[lang]?.name;
-      if (typeof name === 'string' && name.trim()) channels[lang].name = name.trim().toLowerCase().replace(/[^a-z0-9\- _]/g, '').replace(/\s+/g, '-').slice(0, 90) || channels[lang].name;
+      if (typeof name === 'string' && name.trim()) {
+        // Keep emojis and non-Latin letters (so you can paste 🔥 or 한글); just drop control
+        // chars, lowercase Latin, and turn spaces into hyphens like Discord does anyway.
+        const cleaned = name.replace(/[\u0000-\u001F\u007F]/g, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 90);
+        if (cleaned) channels[lang].name = cleaned;
+      }
     }
     set.channels = channels;
   }
