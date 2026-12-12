@@ -94,9 +94,10 @@
   function renderStatus() {
     $('cgStatus').innerHTML = `<span class="status-chip ${state.enabled ? 'good' : ''}"><span class="dot"></span>${state.enabled ? 'On' : 'Off'}</span>`;
     $('cgCredState').textContent = state.hasCredentials ? '✅ A login is saved.' : '❌ No login saved yet.';
-    $('cgEnableBtn').style.display = state.enabled ? 'none' : '';
-    $('cgDisableBtn').style.display = state.enabled ? '' : 'none';
-    $('cgRefresh').style.display = state.enabled ? '' : 'none';
+    // Both buttons stay visible; the one that doesn't apply is greyed out, so you can always disable.
+    $('cgEnableBtn').disabled = state.enabled;
+    $('cgDisableBtn').disabled = !state.enabled;
+    $('cgRefresh').disabled = !state.enabled;
   }
 
   $('cgChannel').addEventListener('input', () => { state.channels[lang].name = $('cgChannel').value; renderPreview(); });
@@ -115,12 +116,12 @@
   };
   window.toggleEnable = async (on) => {
     const btn = on ? $('cgEnableBtn') : $('cgDisableBtn');
+    if (!on && !confirm('Stop the Cat Gunner updates? The category and channels are kept — nothing is deleted.')) return;
     btn.disabled = true;
     try {
       if (on) { await api('POST', '/config', { categoryName: $('cgCategory').value, channels: state.channels, boards: state.boards }); await api('POST', '/enable'); toast('✅ Enabled — building channels & first refresh…'); }
-      else { if (!confirm('Stop the Cat Gunner updates? (Channels are kept.)')) { btn.disabled = false; return; } await api('POST', '/disable', { deleteChannels: false }); toast('🛑 Disabled.'); }
-      renderStatus();
-    } catch (e) { toast(`❌ ${e.message}`); } finally { btn.disabled = false; }
+      else { await api('POST', '/disable', { deleteChannels: false }); toast('🛑 Disabled — channels kept.'); }
+    } catch (e) { toast(`❌ ${e.message}`); } finally { renderStatus(); } // renderStatus sets the correct enabled/disabled button states
   };
   window.refreshNow = async () => { try { await api('POST', '/refresh'); toast('🔄 Refreshing all boards now — give it a minute.'); } catch (e) { toast(`❌ ${e.message}`); } };
 

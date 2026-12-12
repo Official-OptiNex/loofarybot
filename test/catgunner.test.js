@@ -87,5 +87,14 @@ const cg = require(root + 'src/bot/cogs/modules/catGunner');
   assert.deepEqual(cg.POST_ORDER, ['hunt', 'boss', 'stage'], 'Main Stage posted last (bottom of channel)');
   console.log('✓ appearance + sequence: Raid removed, update order, bottom-most Main Stage');
 
+  // ---- channel permissions: everyone view-only + read history; the bot can post
+  const { PermissionFlagsBits: P } = require(root + 'node_modules/discord.js');
+  const ov = cg.permissionOverwrites({ roles: { everyone: { id: 'everyone' } }, members: { me: { id: 'bot1' } } });
+  const everyone = ov.find((o) => o.id === 'everyone');
+  const botOv = ov.find((o) => o.id === 'bot1');
+  assert.ok(everyone.deny.includes(P.SendMessages) && everyone.allow.includes(P.ViewChannel) && everyone.allow.includes(P.ReadMessageHistory), '@everyone: view + read history, no sending');
+  assert.ok(botOv && botOv.allow.includes(P.SendMessages) && botOv.allow.includes(P.EmbedLinks), 'the bot is explicitly allowed to post (so the @everyone deny does not block it)');
+  console.log('✓ permissions: @everyone view-only + read history, bot can post');
+
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

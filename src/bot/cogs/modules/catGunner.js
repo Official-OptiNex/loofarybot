@@ -1,6 +1,6 @@
 // Cat Gunner leaderboards: auto-built category with English / Korean / Japanese channels, each holding
 // a live, paginated embed per game mode. Every ~2 hours each board refreshes, ~10s apart, cycling
-// per language (Main Stage → Boss → Monster Hunt → Raid) then on to the next language. See playfab.js.
+// per language (Main Stage → Boss → Monster Hunt) then on to the next language. See playfab.js.
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionFlagsBits } = require('discord.js');
 const CatGunnerConfig = require('../../../database/models/CatGunnerConfig');
 const CatGunnerBoard = require('../../../database/models/CatGunnerBoard');
@@ -144,23 +144,31 @@ async function fetchAndUpdate(client, guild, cfg, pf, lang, mode) {
 
 /* ------------------------------------------------------------------ layout (category + channels + messages) */
 
-function readOnlyOverwrites(guild) {
-  return [{
-    id: guild.roles.everyone.id,
-    deny: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.AddReactions, PermissionFlagsBits.CreatePublicThreads, PermissionFlagsBits.CreatePrivateThreads, PermissionFlagsBits.SendMessagesInThreads]
-  }];
+// Everyone can view + read history but not post; LoofaryBot can post (it's a member of @everyone, so it
+// MUST be allowed explicitly or the @everyone deny would block it too).
+function permissionOverwrites(guild) {
+  const me = guild.members.me;
+  const P = PermissionFlagsBits;
+  return [
+    { id: guild.roles.everyone.id, allow: [P.ViewChannel, P.ReadMessageHistory], deny: [P.SendMessages, P.AddReactions, P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads] },
+    ...(me ? [{ id: me.id, allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.ReadMessageHistory, P.ManageMessages] }] : [])
+  ];
 }
 
 /** Create the category, the 3 channels, and the 12 placeholder messages (idempotent-ish). */
 async function ensureLayout(guild, cfg) {
   const me = guild.members.me;
   if (!me?.permissions.has(PermissionFlagsBits.ManageChannels)) return { error: 'I need the **Manage Channels** permission to build the leaderboard channels.' };
+  if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) return { error: 'I need the **Manage Roles** permission to make the channels read-only (so only I can post in them).' };
 
+  const overwrites = permissionOverwrites(guild);
   let category = cfg.categoryId ? guild.channels.cache.get(cfg.categoryId) : null;
   if (!category) {
-    category = await guild.channels.create({ name: cfg.categoryName || BOARD_DEFAULTS.stage.title, type: ChannelType.GuildCategory }).catch(() => null);
+    category = await guild.channels.create({ name: cfg.categoryName || BOARD_DEFAULTS.stage.title, type: ChannelType.GuildCategory, permissionOverwrites: overwrites }).catch(() => null);
     if (!category) return { error: "Couldn't create the category — check my permissions." };
     cfg.categoryId = category.id;
+  } else {
+    await category.permissionOverwrites.set(overwrites).catch(() => null); // self-heal perms
   }
 
   const channels = channelsOf(cfg);
@@ -168,10 +176,13 @@ async function ensureLayout(guild, cfg) {
     let channel = channels[lang].id ? guild.channels.cache.get(channels[lang].id) : null;
     if (!channel) {
       channel = await guild.channels
-        .create({ name: channels[lang].name, type: ChannelType.GuildText, parent: category.id, permissionOverwrites: readOnlyOverwrites(guild), topic: `Cat Gunner ${LANG_LABEL[lang]} leaderboards — auto-updated by LoofaryBot` })
+        .create({ name: channels[lang].name, type: ChannelType.GuildText, parent: category.id, permissionOverwrites: overwrites, topic: `Cat Gunner ${LANG_LABEL[lang]} leaderboards — auto-updated by LoofaryBot` })
         .catch(() => null);
       if (!channel) return { error: `Couldn't create the ${LANG_LABEL[lang]} channel.` };
       channels[lang].id = channel.id;
+    } else {
+      // Existing channel (e.g. from an earlier attempt): re-apply so the bot can post and others can't.
+      await channel.permissionOverwrites.set(overwrites).catch(() => null);
     }
     // Post placeholders bottom-to-top so Main Stage ends up last (bottom).
     for (const mode of POST_ORDER) {
@@ -325,7 +336,7 @@ async function saveCredentials(guildId, email, password) {
 module.exports = {
   LANGS, LANG_LABEL, POST_ORDER, UPDATE_ORDER, MODE_LABEL, BOARD_DEFAULTS, SEQUENCE, PAGE_SIZE, CYCLE_MS, CYCLE_SECONDS,
   getConfig, channelsOf, boardAppearance, credentials, hasCredentials,
-  formatRow, renderBoard, pageRow, handleCatGunnerButton,
+  formatRow, renderBoard, pageRow, handleCatGunnerButton, permissionOverwrites,
   fetchAndUpdate, ensureLayout, runCycle, scheduleGuild, stopGuild, rescheduleAll,
   enable, disable, saveCredentials, fetchPreview
 };
