@@ -18,12 +18,7 @@ const data = new SlashCommandBuilder()
   .setDescription('Cat Gunner leaderboards (bot owner)')
   .setDMPermission(false)
   .addSubcommand((s) => s.setName('enable').setDescription('Build the channels and start the 2-hour updates'))
-  .addSubcommand((s) =>
-    s
-      .setName('disable')
-      .setDescription('Stop the updates')
-      .addBooleanOption((o) => o.setName('delete_channels').setDescription('Also delete the category and channels'))
-  )
+  .addSubcommand((s) => s.setName('disable').setDescription('Stop the leaderboards and remove the category & channels'))
   .addSubcommand((s) => s.setName('status').setDescription('Show whether it’s on, and where'))
   .addSubcommand((s) => s.setName('refresh').setDescription('Refresh all boards now (doesn’t reset the 2-hour timer)'));
 
@@ -51,10 +46,9 @@ async function execute(interaction, client) {
   }
 
   if (sub === 'disable') {
-    const del = interaction.options.getBoolean('delete_channels') || false;
     await interaction.deferReply({ ephemeral: true });
-    await cg.disable(interaction.guild, { deleteChannels: del });
-    return interaction.editReply({ content: del ? '🛑 Stopped and removed the Cat Gunner channels.' : '🛑 Stopped the Cat Gunner updates (channels kept).' });
+    await cg.disable(interaction.guild, { deleteChannels: true });
+    return interaction.editReply({ content: '🛑 Stopped the Cat Gunner leaderboards and removed the category and channels.' });
   }
 
   if (sub === 'refresh') {

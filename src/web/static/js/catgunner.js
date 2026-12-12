@@ -116,21 +116,14 @@
   };
   window.toggleEnable = async (on) => {
     const btn = on ? $('cgEnableBtn') : $('cgDisableBtn');
-    if (!on && !confirm('Stop the Cat Gunner updates? The category and channels are kept — nothing is deleted.')) return;
+    if (!on && !confirm('Disable the Cat Gunner leaderboards and remove the category and channels? This can’t be undone (Enable rebuilds them).')) return;
     btn.disabled = true;
     try {
       if (on) { await api('POST', '/config', { categoryName: $('cgCategory').value, channels: state.channels, boards: state.boards }); await api('POST', '/enable'); toast('✅ Enabled — building channels & first refresh…'); }
-      else { await api('POST', '/disable', { deleteChannels: false }); toast('🛑 Disabled — channels kept.'); }
+      else { await api('POST', '/disable', { deleteChannels: true }); toast('🛑 Disabled and removed the category and channels.'); }
     } catch (e) { toast(`❌ ${e.message}`); } finally { renderStatus(); } // renderStatus sets the correct enabled/disabled button states
   };
   window.refreshNow = async () => { try { await api('POST', '/refresh'); toast('🔄 Refreshing all boards now — give it a minute.'); } catch (e) { toast(`❌ ${e.message}`); } };
-  window.deleteChannels = async () => {
-    if (!confirm('Delete the Cat Gunner category and ALL its channels? This can’t be undone.')) return;
-    const btn = $('cgDelete'); btn.disabled = true;
-    try { await api('POST', '/disable', { deleteChannels: true }); toast('🗑️ Removed the Cat Gunner category and channels.'); }
-    catch (e) { toast(`❌ ${e.message}`); }
-    finally { btn.disabled = false; renderStatus(); }
-  };
 
   // init
   $('cgEmail').value = state.email || '';
