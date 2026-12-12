@@ -190,8 +190,9 @@ async function ensureLayout(guild, cfg) {
       const existing = snap?.messageId ? await channel.messages.fetch(snap.messageId).catch(() => null) : null;
       if (existing) continue;
       const view = renderBoard(cfg, lang, mode, snap, 0);
-      const sent = await channel.send(view).catch(() => null);
-      if (!sent) return { error: `Couldn't post in the ${LANG_LABEL[lang]} channel — check my permissions there.` };
+      let sendErr = null;
+      const sent = await channel.send(view).catch((e) => { sendErr = e; return null; });
+      if (!sent) return { error: `Couldn't post in the ${LANG_LABEL[lang]} channel (#${channel.name}): ${sendErr?.message || 'unknown error'}.` };
       await CatGunnerBoard.findOneAndUpdate(
         { guildId: guild.id, lang, mode },
         { $set: { channelId: channel.id, messageId: sent.id } },
@@ -301,6 +302,10 @@ async function disable(guild, { deleteChannels = false } = {}) {
     }
     if (cfg.categoryId) await guild.channels.fetch(cfg.categoryId).then((c) => c?.delete().catch(() => null)).catch(() => null);
     await CatGunnerBoard.deleteMany({ guildId: guild.id });
+    // Forget the removed layout so a later enable builds a fresh category/channels.
+    const channels = channelsOf(cfg);
+    for (const lang of LANGS) channels[lang].id = null;
+    await CatGunnerConfig.updateOne({ guildId: guild.id }, { $set: { categoryId: null, channels } });
   }
   return { ok: true };
 }

@@ -124,6 +124,13 @@
     } catch (e) { toast(`❌ ${e.message}`); } finally { renderStatus(); } // renderStatus sets the correct enabled/disabled button states
   };
   window.refreshNow = async () => { try { await api('POST', '/refresh'); toast('🔄 Refreshing all boards now — give it a minute.'); } catch (e) { toast(`❌ ${e.message}`); } };
+  window.deleteChannels = async () => {
+    if (!confirm('Delete the Cat Gunner category and ALL its channels? This can’t be undone.')) return;
+    const btn = $('cgDelete'); btn.disabled = true;
+    try { await api('POST', '/disable', { deleteChannels: true }); toast('🗑️ Removed the Cat Gunner category and channels.'); }
+    catch (e) { toast(`❌ ${e.message}`); }
+    finally { btn.disabled = false; renderStatus(); }
+  };
 
   // init
   $('cgEmail').value = state.email || '';
