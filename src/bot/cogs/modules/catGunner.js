@@ -97,24 +97,26 @@ function renderBoard(cfg, lang, mode, snapshot, page = 0) {
   return { embeds: [embed], components: [pageRow(lang, mode, page, pages, entries.length)] };
 }
 
-// << < 1-10 > >>  — the middle is a disabled label; ends disable at the edges.
+// « ‹ 1-10 › »  — the middle is a disabled label; ends disable at the edges. Each custom_id carries a
+// unique key (ff/pv/nx/ll) so two buttons that point at the same page don't collide — Discord rejects a
+// message with duplicate component custom_ids, which was stopping every board from posting.
 function pageRow(lang, mode, page, pages, total = pages * PAGE_SIZE) {
-  const id = (target) => `cg:p:${lang}:${mode}:${target}`;
   const label = total ? `${page * PAGE_SIZE + 1}-${Math.min((page + 1) * PAGE_SIZE, total)}` : '1-10';
-  const btn = (customId, text, disabled) => new ButtonBuilder().setCustomId(customId).setLabel(text).setStyle(ButtonStyle.Secondary).setDisabled(disabled);
+  const btn = (key, target, text, disabled) => new ButtonBuilder().setCustomId(`cg:p:${lang}:${mode}:${target}:${key}`).setLabel(text).setStyle(ButtonStyle.Secondary).setDisabled(disabled);
   return new ActionRowBuilder().addComponents(
-    btn(id(0), '«', page === 0),
-    btn(id(Math.max(0, page - 1)), '‹', page === 0),
-    new ButtonBuilder().setCustomId('cg:noop').setLabel(label).setStyle(ButtonStyle.Primary).setDisabled(true),
-    btn(id(Math.min(pages - 1, page + 1)), '›', page >= pages - 1),
-    btn(id(pages - 1), '»', page >= pages - 1)
+    btn('ff', 0, '«', page === 0),
+    btn('pv', Math.max(0, page - 1), '‹', page === 0),
+    new ButtonBuilder().setCustomId(`cg:noop:${lang}:${mode}`).setLabel(label).setStyle(ButtonStyle.Primary).setDisabled(true),
+    btn('nx', Math.min(pages - 1, page + 1), '›', page >= pages - 1),
+    btn('ll', pages - 1, '»', page >= pages - 1)
   );
 }
 
 /** Pagination button handler (customId `cg:p:<lang>:<mode>:<page>`). Shared — edits the message for all. */
 async function handleCatGunnerButton(interaction) {
-  if (interaction.customId === 'cg:noop') return interaction.deferUpdate().catch(() => null);
-  const [, , lang, mode, target] = interaction.customId.split(':');
+  if (interaction.customId.startsWith('cg:noop')) return interaction.deferUpdate().catch(() => null);
+  const [, , lang, mode, target] = interaction.customId.split(':'); // cg:p:<lang>:<mode>:<target>:<key>
+
   const snapshot = await CatGunnerBoard.findOne({ guildId: interaction.guildId, lang, mode }).lean();
   if (!snapshot) return interaction.reply({ content: 'This leaderboard isn’t set up anymore.', ephemeral: true });
   const cfg = await getConfig(interaction.guildId);
