@@ -77,7 +77,24 @@ function startWebServer(client) {
   app.use((req, res) => res.status(404).render('error', { message: 'Page not found.' }));
 
   app.listen(PORT, () => console.log(`🌐 Web dashboard & keep-alive server listening on port ${PORT}`));
+  startSelfPing();
   return app;
+}
+
+// Render's free tier spins the service down after ~15 min with no inbound HTTP, which takes the
+// Discord bot down with it. An external monitor pings /health, but as a backup we also ping our own
+// public URL every 10 min: the request goes out to the internet and back in, which counts as traffic
+// and resets Render's idle timer. Render sets RENDER_EXTERNAL_URL automatically, so this only runs
+// in production (never locally or in tests). It can't wake a service that's already asleep — it just
+// makes napping less likely while we're awake.
+function startSelfPing() {
+  const base = process.env.RENDER_EXTERNAL_URL;
+  if (!base || typeof fetch !== 'function') return;
+  const url = `${base.replace(/\/+$/, '')}/health`;
+  const tick = () => fetch(url, { method: 'GET' }).catch(() => {}); // failures are harmless; next tick retries
+  const timer = setInterval(tick, 10 * 60 * 1000);
+  if (timer.unref) timer.unref(); // don't keep the process alive just for this
+  console.log(`🔁 Self-ping keep-alive on: ${url} every 10 min`);
 }
 
 module.exports = { startWebServer };
