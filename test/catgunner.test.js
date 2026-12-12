@@ -66,8 +66,15 @@ const cg = require(root + 'src/bot/cogs/modules/catGunner');
   const btns0 = p0.components[0].toJSON().components;
   assert.equal(btns0.length, 5, '« ‹ [label] › »');
   assert.ok(btns0[0].disabled && btns0[1].disabled && !btns0[3].disabled && !btns0[4].disabled, 'edges disabled on page 1');
-  assert.equal(btns0[3].custom_id, 'cg:p:en:stage:1', 'next → page 1');
-  assert.equal(btns0[4].custom_id, 'cg:p:en:stage:9', '» → last page (10 pages)');
+  // Every custom_id in the row must be UNIQUE — Discord rejects a message with duplicates (this was the
+  // bug that stopped every board from posting: on page 0, « and ‹ both targeted page 0).
+  const ids0 = btns0.map((b) => b.custom_id);
+  assert.equal(new Set(ids0).size, ids0.length, 'all pager custom_ids are unique (no duplicate → Discord accepts the message)');
+  assert.ok(/^cg:p:en:stage:1:/.test(btns0[3].custom_id), 'next → page 1');
+  assert.ok(/^cg:p:en:stage:9:/.test(btns0[4].custom_id), '» → last page (10 pages)');
+  // and the pager is unique even on a 1-page board (fresh/empty), which is what enable posts first
+  const onePage = cg.renderBoard(cfg, 'en', 'stage', { entries: [] }, 0).components[0].toJSON().components.map((b) => b.custom_id);
+  assert.equal(new Set(onePage).size, onePage.length, 'single-page board has unique custom_ids too');
   // last page
   const p9 = cg.renderBoard(cfg, 'en', 'stage', snap, 9);
   const btns9 = p9.components[0].toJSON().components;
